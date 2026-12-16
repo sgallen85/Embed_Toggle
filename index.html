@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matterport Tour Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f3f4f6;
+      color: #1f2937;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 { margin: 0 0 4px; font-size: 1.6rem; }
+    #tour-label { margin: 0 0 16px; color: #6b7280; font-size: 1rem; }
+
+    .tour-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 1100px;
+      aspect-ratio: 853 / 480;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Both iframes are stacked; the inactive one stays loaded but hidden */
+    .tour-wrapper iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .tour-wrapper iframe.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #toggle-btn {
+      margin-top: 20px;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: #1a73e8;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    #toggle-btn:hover { background: #1558b0; }
+    #toggle-btn:active { transform: scale(0.98); }
+    #toggle-btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+
+  <h1>Matterport Tour Viewer</h1>
+  <p id="tour-label">Now viewing: Tour 1</p>
+
+  <div class="tour-wrapper">
+    <!-- Tour 1: loads immediately -->
+    <iframe
+      id="tour-1"
+      width="853"
+      height="480"
+      src="https://my.matterport.com/show/?m=pVMuVb3AWpW&play=1&qs=1"
+      frameborder="0"
+      allowfullscreen
+      allow="autoplay; fullscreen; web-share; xr-spatial-tracking;"></iframe>
+
+    <!-- Tour 2: src is set after Tour 1 finishes loading (see script) -->
+    <iframe
+      id="tour-2"
+      class="hidden"
+      width="853"
+      height="480"
+      data-src="https://my.matterport.com/show/?m=brm6e9ydtXb&play=1&qs=1"
+      frameborder="0"
+      allowfullscreen
+      allow="autoplay; fullscreen; web-share; xr-spatial-tracking;"></iframe>
+  </div>
+
+  <button id="toggle-btn" type="button">Switch to Tour 2</button>
+
+  <script>
+    (function () {
+      var frames = [
+        document.getElementById("tour-1"),
+        document.getElementById("tour-2")
+      ];
+      var button = document.getElementById("toggle-btn");
+      var label = document.getElementById("tour-label");
+      var current = 0;
+
+      // Preload Tour 2 in the background once Tour 1 has loaded
+      var preloaded = false;
+      function preloadSecond() {
+        if (preloaded) return;
+        preloaded = true;
+        frames[1].src = frames[1].getAttribute("data-src");
+      }
+      frames[0].addEventListener("load", preloadSecond);
+      setTimeout(preloadSecond, 8000); // fallback if the load event is slow
+
+      button.addEventListener("click", function () {
+        preloadSecond(); // in case the user clicks before preloading started
+        frames[current].classList.add("hidden");
+        current = (current + 1) % frames.length;
+        frames[current].classList.remove("hidden");
+        label.textContent = "Now viewing: Tour " + (current + 1);
+        button.textContent = "Switch to Tour " + (((current + 1) % frames.length) + 1);
+      });
+    })();
+  </script>
+
+</body>
+</html>
